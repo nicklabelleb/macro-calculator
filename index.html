@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>マクロ計算ツール</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --text:#121826;
+      --muted:#6b7280;
+      --accent:#5b43ff;
+      --border:#e5e7eb;
+      --shadow: 0 10px 30px rgba(17,24,39,.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Arial, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .container{max-width:920px;margin:0 auto;padding:28px 18px}
+    .topbar{display:flex;justify-content:center;align-items:center;margin-bottom:14px}
+    .brand{font-weight:850;letter-spacing:.02em;font-size:16px;color:var(--text)}
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:26px;
+      box-shadow: var(--shadow);
+    }
+    h1{margin:0 0 6px 0;font-size:28px}
+    .sub{margin:0 0 18px 0;color:var(--muted);line-height:1.5}
+    .step{margin-top:10px}
+    .hidden{display:none}
+    h2{margin:0 0 10px 0;font-size:18px}
+    h3{margin:0 0 10px 0;font-size:16px}
+
+    .choices{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+    .choice{
+      text-align:left;
+      padding:14px 16px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fff;
+      font-weight:750;
+      cursor:pointer;
+      transition: transform .04s ease, box-shadow .08s ease, border-color .08s ease;
+    }
+    .choice:active{transform: translateY(1px)}
+    .choice small{display:block;margin-top:4px;font-weight:600;color:var(--muted)}
+    .choice.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,67,255,.12)}
+
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width: 640px){
+      .grid2{grid-template-columns:1fr}
+      h1{font-size:24px}
+    }
+
+    .field{margin-top:14px}
+    label{display:block;font-weight:750;margin-bottom:6px}
+    .help{color:var(--muted);font-weight:600;font-size:12px;line-height:1.6;margin-top:6px}
+
+    input[type="range"]{width:100%}
+    input[type="text"], input[type="email"]{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      font-size:14px;
+    }
+
+    .seg{display:flex;gap:10px}
+    .seg-btn{
+      flex:1;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:#fff;
+      cursor:pointer;
+      font-weight:800;
+      transition: box-shadow .08s ease, border-color .08s ease;
+    }
+    .seg-btn.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,67,255,.12)}
+
+    .nav{display:flex;justify-content:space-between;gap:12px;margin-top:18px}
+    .btn{
+      padding:12px 16px;
+      border-radius:12px;
+      border:1px solid var(--accent);
+      background:var(--accent);
+      color:#fff;
+      font-weight:850;
+      cursor:pointer;
+      width:100%;
+    }
+    .btn.secondary{border:1px solid var(--border);background:#fff;color:var(--text);font-weight:800}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    .results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+    .resultBox{border:1px solid var(--border);border-radius:14px;padding:14px;background:#fff}
+    .resultBox .label{color:var(--muted);font-weight:750}
+    .resultBox .value{font-size:30px;font-weight:900;margin-top:4px}
+
+    hr.soft{border:none;border-top:1px solid var(--border);margin:18px 0}
+
+    .checkbox{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:var(--muted);font-weight:650;line-height:1.5}
+    .note{color:var(--muted);margin-top:10px;line-height:1.6}
+
+    .inline-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+    .pill{
+      display:inline-flex;
+      gap:6px;
+      align-items:center;
+      padding:6px 10px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      color:var(--muted);
+      font-weight:750;
+      font-size:12px;
+      background:#fff;
+      white-space:nowrap;
+    }
+    .linklike{
+      border:none;
+      background:transparent;
+      color:var(--accent);
+      font-weight:800;
+      padding:0;
+      cursor:pointer;
+      text-decoration:underline;
+      text-underline-offset:3px;
+    }
+    dialog{
+      width:min(720px, 94vw);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:16px;
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop{background: rgba(17,24,39,.45)}
+    .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+    .dialog-title{font-weight:900}
+    .icon-btn{
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius:10px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-weight:900;
+    }
+    .small{font-size:12px;color:var(--muted);line-height:1.6}
+    .kpi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">マクロ計算ツール</div>
+    </header>
+
+    <main class="card">
+      <h1>マクロ計算ツール</h1>
+      <p class="sub">目的、体格、活動量から、目標カロリーとタンパク質量を算出します。</p>
+
+      <section class="step" data-step="1">
+        <h2>目的を選択してください</h2>
+        <div class="choices">
+          <button class="choice" type="button" data-goal="perform">
+            パフォーマンスを向上させたい
+            <small>健康維持、体力向上、体重維持</small>
+          </button>
+          <button class="choice" type="button" data-goal="gain">
+            筋肉を増やしたい
+            <small>筋肥大、体重増加、筋力向上</small>
+          </button>
+          <button class="choice" type="button" data-goal="lose">
+            体脂肪を減らしたい
+            <small>減量、引き締め</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="step hidden" data-step="2">
+        <h2>基本情報</h2>
+
+        <div class="grid2">
+          <div class="field">
+            <label>性別</label>
+            <div class="seg" role="group" aria-label="性別">
+              <button class="seg-btn" type="button" data-sex="female">女性</button>
+              <button class="seg-btn" type="button" data-sex="male">男性</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>単位</label>
+            <div class="seg" role="group" aria-label="単位">
+              <button class="seg-btn" type="button" data-units="metric">メートル法</button>
+              <button class="seg-btn" type="button" data-units="imperial">ヤード・ポンド法</button>
+            </div>
+            <div class="help">メートル法：cm / kg、ヤード・ポンド法：inch / lb</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="inline-row">
+            <label>年齢：<span id="ageVal">35</span>歳</label>
+            <span class="pill">14〜80歳</span>
+          </div>
+          <input id="age" type="range" min="14" max="80" value="35" />
+        </div>
+
+        <div class="field">
+          <div class="inline-row">
+            <label>身長：<span id="heightVal">170</span> <span id="heightUnit">cm</span></label>
+            <span class="pill" id="heightRangePill">140〜210cm</span>
+          </div>
+          <input id="height" type="range" min="140" max="210" value="170" />
+        </div>
+
+        <div class="field">
+          <div class="inline-row">
+            <label>体重：<span id="weightVal">100</span> <span id="weightUnit">kg</span></label>
+            <span class="pill" id="weightRangePill">40〜200kg</span>
+          </div>
+          <input id="weight" type="range" min="40" max="200" value="100" />
+        </div>
+
+        <div class="nav">
+          <button class="btn secondary" type="button" data-back>戻る</button>
+          <button class="btn" type="button" data-next>次へ</button>
+        </div>
+      </section>
+
+      <section class="step hidden" data-step="3">
+        <div class="inline-row">
+          <h2 style="margin:0">活動レベルを選んでください</h2>
+          <button class="linklike" type="button" id="openActivityHelp">活動レベルの説明</button>
+        </div>
+
+        <div class="choices">
+          <button class="choice" type="button" data-activity="light">
+            低い
+            <small>軽い運動、週1〜3回</small>
+          </button>
+          <button class="choice" type="button" data-activity="moderate">
+            普通
+            <small>中程度の運動、週3〜5回</small>
+          </button>
+          <button class="choice" type="button" data-activity="very">
+            高い
+            <small>激しい運動、週6〜7回</small>
+          </button>
+          <button class="choice" type="button" data-activity="extra">
+            非常に高い
+            <small>肉体労働または1日2回トレーニング</small>
+          </button>
+        </div>
+
+        <div class="nav">
+          <button class="btn secondary" type="button" data-back>戻る</button>
+          <button class="btn" type="button" id="calcBtn" disabled>計算する</button>
+        </div>
+      </section>
+
+      <section class="step hidden" data-step="4">
+        <h2>あなたの目標摂取量</h2>
+
+        <div class="results">
+          <div class="resultBox">
+            <div class="label">目標カロリー</div>
+            <div class="value"><span id="caloriesOut">0</span> kcal</div>
+          </div>
+          <div class="resultBox">
+            <div class="label">目標タンパク質</div>
+            <div class="value"><span id="proteinOut">0</span> g</div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <span class="pill" id="tdeePill">維持カロリー：0 kcal</span>
+          <span class="pill" id="adjPill">目的補正：0%</span>
+          <span class="pill" id="unitsPill">単位：メートル法</span>
+        </div>
+
+        <div class="field">
+          <div class="inline-row">
+            <label>目的補正（維持カロリーに対する割合）：<span id="adjVal">0</span>%</label>
+            <span class="pill" id="adjHintPill">増量 5〜15%、減量 10〜25%</span>
+          </div>
+          <input id="adjPct" type="range" min="-30" max="20" step="1" value="0" />
+          <div class="help">
+            増量はプラス、減量はマイナス。迷う場合は、増量は+10%、減量は-20%が目安。
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="inline-row">
+            <label>体重1kgあたりのタンパク質：<span id="ppkVal">1.5</span> g/kg</label>
+            <span class="pill">1.2〜2.2</span>
+          </div>
+          <input id="ppk" type="range" min="1.2" max="2.2" step="0.1" value="1.5" />
+          <div class="help">減量中で筋肉量維持を重視する場合は高めも選択肢。</div>
+        </div>
+
+        <hr class="soft" />
+
+        <h3>解説メールを受け取る（任意）</h3>
+        <p class="note">数値の根拠と、他アプリと差が出る理由の解説を送れます。不要なら入力せずに問題ありません。</p>
+
+        <form id="leadForm" novalidate>
+          <div class="grid2">
+            <div class="field">
+              <label>名</label>
+              <input id="firstName" type="text" autocomplete="given-name" />
+            </div>
+            <div class="field">
+              <label>姓</label>
+              <input id="lastName" type="text" autocomplete="family-name" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>メールアドレス</label>
+            <input id="email" type="email" autocomplete="email" inputmode="email" />
+          </div>
+
+          <label class="checkbox">
+            <input id="consent" type="checkbox" />
+            マクロ解説メールの受信に同意します
+          </label>
+
+          <button class="btn" type="submit">送信</button>
+          <p class="note" id="formMsg"></p>
+        </form>
+
+        <div class="nav">
+          <button class="btn secondary" type="button" data-back>戻る</button>
+          <button class="btn secondary" type="button" id="restart">最初から</button>
+        </div>
+
+        <p class="small" style="margin-top:12px">
+          注意：本ツールは推定モデルに基づく目安です。体調、既往歴、活動量により最適値は変わります。
+        </p>
+      </section>
+
+      <dialog id="activityDialog" aria-label="活動レベルの説明">
+        <div class="dialog-head">
+          <div class="dialog-title">活動レベルの説明</div>
+          <button class="icon-btn" id="closeActivityHelp" type="button">閉じる</button>
+        </div>
+        <div class="small">
+          <p style="margin:0 0 10px 0">
+            活動レベルは、運動と日常の歩行や仕事での動きの合計です。迷う場合は普通を選び、体重推移で調整します。
+          </p>
+          <ul style="margin:0;padding-left:18px">
+            <li><b>低い</b>：座り仕事中心、運動は週1〜3回程度</li>
+            <li><b>普通</b>：週3〜5回の運動、日常でもそこそこ動く</li>
+            <li><b>高い</b>：週6〜7回の運動、活動量が高い</li>
+            <li><b>非常に高い</b>：肉体労働と運動の両立、または1日2回トレーニング</li>
+          </ul>
+        </div>
+      </dialog>
+
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      goal: null,
+      sex: "male",
+      units: "metric",
+      age: 35,
+      height: 170,
+      weight: 100,
+      activity: null,
+      proteinPerKg: 1.5,
+      adjPct: 0
+    };
+
+    const steps = [...document.querySelectorAll(".step")];
+
+    const ageEl = document.getElementById("age");
+    const heightEl = document.getElementById("height");
+    const weightEl = document.getElementById("weight");
+    const ppkEl = document.getElementById("ppk");
+    const adjEl = document.getElementById("adjPct");
+
+    const ageVal = document.getElementById("ageVal");
+    const heightVal = document.getElementById("heightVal");
+    const weightVal = document.getElementById("weightVal");
+
+    const heightUnit = document.getElementById("heightUnit");
+    const weightUnit = document.getElementById("weightUnit");
+    const heightRangePill = document.getElementById("heightRangePill");
+    const weightRangePill = document.getElementById("weightRangePill");
+
+    const caloriesOut = document.getElementById("caloriesOut");
+    const proteinOut = document.getElementById("proteinOut");
+    const ppkVal = document.getElementById("ppkVal");
+
+    const tdeePill = document.getElementById("tdeePill");
+    const adjPill = document.getElementById("adjPill");
+    const unitsPill = document.getElementById("unitsPill");
+
+    const adjVal = document.getElementById("adjVal");
+    const adjHintPill = document.getElementById("adjHintPill");
+
+    const calcBtn = document.getElementById("calcBtn");
+    const restartBtn = document.getElementById("restart");
+
+    const activityDialog = document.getElementById("activityDialog");
+    document.getElementById("openActivityHelp").addEventListener("click", () => activityDialog.showModal());
+    document.getElementById("closeActivityHelp").addEventListener("click", () => activityDialog.close());
+
+    function showStep(n){
+      steps.forEach(s => s.classList.add("hidden"));
+      const el = document.querySelector(`.step[data-step="${n}"]`);
+      if(el) el.classList.remove("hidden");
+    }
+
+    function selectButtons(selector, matchFn){
+      document.querySelectorAll(selector).forEach(btn => {
+        btn.classList.toggle("selected", matchFn(btn));
+      });
+    }
+
+    function toKg(lbs){ return lbs * 0.45359237; }
+    function toCm(inches){ return inches * 2.54; }
+
+    function getActivityMultiplier(key){
+      const map = { light: 1.375, moderate: 1.55, very: 1.725, extra: 1.9 };
+      return map[key] ?? 1.55;
+    }
+
+    function calcBMR({sex, age, heightCm, weightKg}){
+      if(sex === "male") return 10*weightKg + 6.25*heightCm - 5*age + 5;
+      return 10*weightKg + 6.25*heightCm - 5*age - 161;
+    }
+
+    function setDefaultAdjByGoal(goal){
+      // 目的に応じて初期値を自動セット
+      // perform: 0%、gain: +10%、lose: -20%
+      let v = 0;
+      if(goal === "gain") v = 10;
+      if(goal === "lose") v = -20;
+      state.adjPct = v;
+      adjEl.value = String(v);
+      adjVal.textContent = String(v);
+    }
+
+    function applyAdjUIByGoal(goal){
+      // ガイド表示の出し分け
+      if(goal === "gain"){
+        adjHintPill.textContent = "増量 5〜15%";
+      } else if(goal === "lose"){
+        adjHintPill.textContent = "減量 10〜25%";
+      } else {
+        adjHintPill.textContent = "維持 0%";
+      }
+    }
+
+    function recalcOutputs(){
+      const weightKg = state.units === "metric" ? state.weight : toKg(state.weight);
+      const heightCm = state.units === "metric" ? state.height : toCm(state.height);
+
+      const bmr = calcBMR({ sex: state.sex, age: state.age, heightCm, weightKg });
+      const tdee = bmr * getActivityMultiplier(state.activity);
+
+      const adjFactor = 1 + (state.adjPct / 100);
+      const calTarget = tdee * adjFactor;
+
+      const proteinTarget = weightKg * state.proteinPerKg;
+
+      caloriesOut.textContent = String(Math.round(calTarget));
+      proteinOut.textContent = String(Math.round(proteinTarget));
+
+      tdeePill.textContent = `維持カロリー：${Math.round(tdee)} kcal`;
+      adjPill.textContent = `目的補正：${state.adjPct}%`;
+      unitsPill.textContent = `単位：${state.units === "metric" ? "メートル法" : "ヤード・ポンド法"}`;
+    }
+
+    // STEP 1
+    document.querySelectorAll(".choice[data-goal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.goal = btn.dataset.goal;
+        selectButtons('.choice[data-goal]', b => b.dataset.goal === state.goal);
+
+        applyAdjUIByGoal(state.goal);
+        setDefaultAdjByGoal(state.goal);
+
+        showStep(2);
+      });
+    });
+
+    // Sex
+    document.querySelectorAll(".seg-btn[data-sex]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.sex = btn.dataset.sex;
+        selectButtons('.seg-btn[data-sex]', b => b.dataset.sex === state.sex);
+      });
+    });
+
+    // Units
+    function applyUnitsUI(units){
+      if(units === "metric"){
+        heightEl.min = 140; heightEl.max = 210; heightEl.value = 170; state.height = 170;
+        weightEl.min = 40;  weightEl.max = 200; weightEl.value = 100; state.weight = 100;
+
+        heightUnit.textContent = "cm";
+        weightUnit.textContent = "kg";
+        heightRangePill.textContent = "140〜210cm";
+        weightRangePill.textContent = "40〜200kg";
+      } else {
+        heightEl.min = 55; heightEl.max = 82;  heightEl.value = 67;  state.height = 67;
+        weightEl.min = 90; weightEl.max = 440; weightEl.value = 220; state.weight = 220;
+
+        heightUnit.textContent = "in";
+        weightUnit.textContent = "lb";
+        heightRangePill.textContent = "55〜82in";
+        weightRangePill.textContent = "90〜440lb";
+      }
+
+      heightVal.textContent = String(state.height);
+      weightVal.textContent = String(state.weight);
+      unitsPill.textContent = `単位：${units === "metric" ? "メートル法" : "ヤード・ポンド法"}`;
+    }
+
+    document.querySelectorAll(".seg-btn[data-units]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.units = btn.dataset.units;
+        selectButtons('.seg-btn[data-units]', b => b.dataset.units === state.units);
+        applyUnitsUI(state.units);
+        if(state.activity && state.goal) recalcOutputs();
+      });
+    });
+
+    // Sliders
+    ageEl.addEventListener("input", (e) => {
+      state.age = Number(e.target.value);
+      ageVal.textContent = String(state.age);
+      if(state.activity && state.goal) recalcOutputs();
+    });
+
+    heightEl.addEventListener("input", (e) => {
+      state.height = Number(e.target.value);
+      heightVal.textContent = String(state.height);
+      if(state.activity && state.goal) recalcOutputs();
+    });
+
+    weightEl.addEventListener("input", (e) => {
+      state.weight = Number(e.target.value);
+      weightVal.textContent = String(state.weight);
+      if(state.activity && state.goal) recalcOutputs();
+    });
+
+    ppkEl.addEventListener("input", (e) => {
+      state.proteinPerKg = Number(e.target.value);
+      ppkVal.textContent = state.proteinPerKg.toFixed(1);
+      if(state.activity && state.goal) recalcOutputs();
+    });
+
+    adjEl.addEventListener("input", (e) => {
+      state.adjPct = Number(e.target.value);
+      adjVal.textContent = String(state.adjPct);
+      if(state.activity && state.goal) recalcOutputs();
+    });
+
+    // Next/Back
+    document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", () => showStep(3)));
+    document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => {
+      const current = Number(document.querySelector(".step:not(.hidden)").dataset.step);
+      showStep(Math.max(1, current - 1));
+    }));
+
+    // Activity select
+    document.querySelectorAll(".choice[data-activity]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activity = btn.dataset.activity;
+        selectButtons('.choice[data-activity]', b => b.dataset.activity === state.activity);
+        calcBtn.disabled = false;
+      });
+    });
+
+    calcBtn.addEventListener("click", () => {
+      if(!state.activity) return;
+      recalcOutputs();
+      showStep(4);
+    });
+
+    restartBtn.addEventListener("click", () => window.location.reload());
+
+    // Google Sheets lead capture
+    // 下のURLをあなたのApps Script Web App URLに差し替える
+    const LEAD_ENDPOINT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+    const leadForm = document.getElementById("leadForm");
+    const formMsg = document.getElementById("formMsg");
+
+    leadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const consent = document.getElementById("consent").checked;
+      if(!consent){
+        formMsg.textContent = "同意チェックを入れてください。";
+        return;
+      }
+
+      if(!LEAD_ENDPOINT_URL || LEAD_ENDPOINT_URL.includes("PASTE_")){
+        formMsg.textContent = "送信先URLが未設定です。下の手順でApps ScriptのURLを貼り付けてください。";
+        return;
+      }
+
+      const payload = {
+        firstName: document.getElementById("firstName").value || "",
+        lastName: document.getElementById("lastName").value || "",
+        email: document.getElementById("email").value || "",
+        goal: state.goal,
+        sex: state.sex,
+        units: state.units,
+        age: state.age,
+        height: state.height,
+        weight: state.weight,
+        activity: state.activity,
+        tdee_estimate: tdeePill.textContent.replace("維持カロリー：","").trim(),
+        adjustment_percent: state.adjPct,
+        calories_target: `${caloriesOut.textContent} kcal`,
+        protein_target: `${proteinOut.textContent} g`,
+        protein_per_kg: state.proteinPerKg
+      };
+
+      try{
+        const res = await fetch(LEAD_ENDPOINT_URL, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text().catch(() => "");
+        if(!res.ok) throw new Error(text || "Bad response");
+
+        formMsg.textContent = "送信しました。";
+        leadForm.reset();
+      }catch(err){
+        formMsg.textContent = "送信に失敗しました。URL設定と公開権限を確認してください。";
+      }
+    });
+
+    // Init
+    selectButtons('.seg-btn[data-sex]', b => b.dataset.sex === state.sex);
+    selectButtons('.seg-btn[data-units]', b => b.dataset.units === state.units);
+    ageVal.textContent = String(state.age);
+    heightVal.textContent = String(state.height);
+    weightVal.textContent = String(state.weight);
+    ppkVal.textContent = state.proteinPerKg.toFixed(1);
+    adjVal.textContent = String(state.adjPct);
+    applyUnitsUI(state.units);
+  </script>
+</body>
+</html>
